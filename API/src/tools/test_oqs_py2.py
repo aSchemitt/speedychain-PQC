@@ -1,4 +1,5 @@
 import oqs_py2
+import CryptoFunctions as cf
 
 print("liboqs version:", oqs_py2.oqs_version())
 print("KEMs disponiveis:", len(oqs_py2.get_enabled_kem_mechanisms()))
@@ -39,5 +40,18 @@ signer.free()
 verifier.free()
 
 
+pub, prv = cf.generatePQCKeyPair("ML-DSA-44", "SIG",)
 
+data = "payload critico do sistema legado"
+
+signature = cf.signInfoMLDSA(prv, "ML-DSA-44", data)
+
+data2 = "alteracao maliciosa do payload critico do sistema legado"
+
+signature2 = cf.signInfoMLDSA(prv, "ML-DSA-44", data2)
+
+if cf.signVerifyMLDSA(data, signature, pub, "ML-DSA-44"):
+    print("Signature valid!")
+else:
+    print("Signature invalid!")
 

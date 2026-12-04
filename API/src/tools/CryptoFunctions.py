@@ -11,6 +11,8 @@ from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives import padding as symmetricPadding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
+import oqs_py2
+
 iv = "4242424242424242"
 BS = 32
 pad = lambda s: s + (BS - len(s) % BS) * chr(BS - len(s) % BS)
@@ -114,6 +116,12 @@ def decryptAES(text, k):
     except Exception as e:
         # print("\tunsuccessfully exited decryptAES!!")
         print("error: {}".format(e))
+
+
+# ========================================================
+#                        Classic
+# ========================================================
+
         
 ## RSA
 
@@ -415,3 +423,116 @@ def generateSharedKey(myPrivatekey, otherPublicKey, password=None):
     except Exception as e:
         # print("\tsuccessfully exited generateSharedKey!!")
         print("error: {}".format(e))
+
+# ========================================================
+#                          PQC
+# ========================================================
+
+# Keys
+
+def generatePQCKeyPair(algorithm="ML-KEM-768",type="KEM"):
+    """ Generate a pair of PQC keys using the algorithm specified\n
+        @param algorithm - the algorithm to generate the keys\n
+        @param type - the type of key to generate (KEM or SIG)\n
+        @return pub, prv - public and private key
+    """
+    print("\tentered generate PQC keys!!")
+    keypair = None
+    try:
+        if type == "KEM":
+            keypair = oqs_py2.KeyEncapsulation(algorithm)
+        elif type == "SIG":
+            keypair = oqs_py2.Signature(algorithm)
+        else:
+            print("Invalid type of key to generate")
+            return "", ""
+        
+        pub = keypair.generate_keypair()
+        prv = keypair.export_secret_key()
+        
+        # print("\tpublic key: {}".format(base64.b64encode(pub)))
+        # print("\tprivate key: {}".format(base64.b64encode(prv)))
+        print("\tpublic key size: {}".format(len(pub)))
+        print("\tprivate key size: {}".format(len(prv)))
+        print("\talgorithm: {}".format(algorithm))
+        
+        print("\tsuccessfully exited generate PQC keys!!")
+        return pub, prv
+    except Exception as e:
+        print("\tunsuccessfully exited generate PQC keys!!")
+        print("error: {}".format(e))
+        return "", ""
+    finally:
+        if keypair is not None:
+            keypair.free()
+            print("\tsuccessfully freed keypair!!")
+    
+
+# Signature
+
+def signInfoPQC(gwPvtKey, keyAlgorithm, data):
+    """ Sign some data with the peer's private key\n 
+        @param gwPvtKey - peer's private key\n
+        @param keyAlgorithm - the algorithm to use for signing\n
+        @param data - data to sign\n
+        @return sinature - signature of the data maked with the private key
+    """
+    print("\tentered signInfoPQC!!")
+    signer = None
+    try:
+        # load key
+        signer = oqs_py2.Signature(keyAlgorithm, gwPvtKey)
+        # print("\tsuccessfully loaded key!!")
+        
+        # sign the data
+        sig = signer.sign(data)
+        # print("\tsuccessfully signed!!")
+
+        # encode the signature in b64
+        signature = base64.b64encode(sig)
+        print("b64 signature: {}".format(signature))
+        print("\tSignature size: {}".format(len(signature)))
+        print("\tsuccessfully exited signInfoPQC!!")
+
+        return signature
+    except Exception as e:
+        print("\tunsuccessfully exited signInfoPQC!!")
+        print("error: {}".format(e))
+        return ""
+    finally:
+        if signer is not None:
+            signer.free()
+            print("\tsuccessfully freed signer!!")
+
+def signVerifyPQC(data, signature, gwPubKey, keyAlgorithm):
+    """ Verify if a data sign by a private key it's unaltered
+        @param data - data to be verified
+        @param signature - signature of the data to be validated
+        @param gwPubKey - peer's public key
+        @param keyAlgorithm - the algorithm to use for signing
+    """
+    print("\tentered signVerifyPQC!!")
+    verifier = None
+    try:
+        verifier = oqs_py2.Signature(keyAlgorithm)
+        # print("\tsuccessfully loaded key!!")
+
+        is_valid = verifier.verify(data, base64.b64decode(signature), gwPubKey)
+        if is_valid:
+            print("\tvalid signature!!")
+        else:
+            print("\tinvalid signature!!")
+
+        print("\tsuccessfully exited signVerifyPQC!!")
+        return is_valid
+    except Exception as e:
+        print("\tunsuccessfully exited signVerifyPQC!!")
+        print("error: {}".format(e))
+        return False
+    finally:
+        if verifier is not None:
+            verifier.free()
+            print("\tsuccessfully freed verifier!!")
+
+
+
