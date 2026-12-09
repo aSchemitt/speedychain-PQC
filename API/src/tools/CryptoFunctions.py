@@ -18,6 +18,7 @@ BS = 32
 pad = lambda s: s + (BS - len(s) % BS) * chr(BS - len(s) % BS)
 unpad = lambda s: s[0:-ord(s[-1])]
 
+
 def calculateHash(index, previousHash, timestamp, nonce, key, blockContext, device):
     """ Calculate the hash of all arguments concatenated in the order as declared\n
         @param index - block index\n
@@ -534,5 +535,57 @@ def signVerifyPQC(data, signature, gwPubKey, keyAlgorithm):
             verifier.free()
             print("\tsuccessfully freed verifier!!")
 
+# KEM
+
+def encapsulateSecretPQC(otherPublicKey, keyAlgorithm):
+    """ Generate and encapsulate a shared secret using the peer's public key
+        @param otherPublicKey - recipient's public key
+        @param keyAlgorithm - the algorithm to use for KEM
+        @return ciphertext, sharedSecret - ciphertext to send to peer and the shared secret
+    """
+    print("\tentered encapsulateSecretPQC!!")
+    kem = None
+    try:
+        kem = oqs_py2.KeyEncapsulation(keyAlgorithm)
+        ciphertext, sharedSecret = kem.encap_secret(otherPublicKey)
+
+        print("\tCiphertext size: {}".format(len(ciphertext)))
+        print("\tShared secret size: {}".format(len(sharedSecret)))
+        print("\tsuccessfully exited encapsulateSecretPQC!!")
+        return ciphertext, sharedSecret
+    except Exception as e:
+        print("\tunsuccessfully exited encapsulateSecretPQC!!")
+        print("error: {}".format(e))
+        return "", ""
+    finally:
+        if kem is not None:
+            kem.free()
+            print("\tsuccessfully freed kem!!")
+
+
+def decapsulateSecretPQC(myPrivateKey, ciphertext, keyAlgorithm):
+    """ Decapsulate a received ciphertext using the local private key
+        @param myPrivateKey - recipient's private key
+        @param ciphertext - ciphertext received from the peer
+        @param keyAlgorithm - the algorithm to use for KEM
+        @return sharedSecret - the shared secret recovered from ciphertext
+    """
+    print("\tentered decapsulateSecretPQC!!")
+    kem = None
+    try:
+        kem = oqs_py2.KeyEncapsulation(keyAlgorithm, myPrivateKey)
+        sharedSecret = kem.decap_secret(ciphertext)
+
+        print("\tShared secret size: {}".format(len(sharedSecret)))
+        print("\tsuccessfully exited decapsulateSecretPQC!!")
+        return sharedSecret
+    except Exception as e:
+        print("\tunsuccessfully exited decapsulateSecretPQC!!")
+        print("error: {}".format(e))
+        return ""
+    finally:
+        if kem is not None:
+            kem.free()
+            print("\tsuccessfully freed kem!!")
 
 
